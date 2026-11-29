@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://musclequizmaster.com/sitemap.xml
