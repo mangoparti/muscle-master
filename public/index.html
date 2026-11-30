@@ -25,7 +25,7 @@ figure{margin:10px 0}figure img{max-width:100%;max-height:340px;display:block;ma
 .err{color:var(--r);white-space:pre-wrap}details{border-top:1px solid var(--bd);padding:10px 0}
 .fcard{min-height:280px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:2px solid var(--bd);border-radius:22px;padding:16px 14px;margin-top:8px;cursor:pointer;background:var(--bg);-webkit-tap-highlight-color:transparent}
 .fcard.open{align-items:stretch;text-align:left;justify-content:flex-start}
-.fname .en{display:block;font-size:30px;font-weight:800;line-height:1.2;color:var(--g)}.fname .ko{display:block;font-size:19px;font-weight:600;margin-top:4px}.fcard.open .fname .en{font-size:26px}.fcard.open .fname .ko{font-size:17px}.fcard:focus-visible{outline:3px solid #3182ce}
+.fname .en{display:block;font-size:30px;font-weight:800;line-height:1.2;color:var(--g)}.fname .ko{display:block;font-size:19px;font-weight:600;margin-top:4px}.fcard.open .fname .en{font-size:26px}.fcard.open .fname .ko{font-size:17px}.badge{display:inline-block;background:var(--g);color:#fff;border-radius:8px;padding:0 8px;font-size:12px;font-weight:700}.lmm{margin-top:8px}.lmm .fcrow a{font-weight:700}details[data-id] summary{cursor:pointer;padding:6px 0}.fcard:focus-visible{outline:3px solid #3182ce}
 .fcard figure img{max-height:200px}.fpic{margin:6px 0 4px}.fpic.t figure img{max-height:130px}.fpic.t figcaption{display:none}.fcrow{border-top:1px solid var(--bd);padding:6px 0}.fcrow b{display:block;color:var(--g);font-size:13px}
 .fcnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--card);padding:8px 0}
 .fcnav button{flex:1;margin:0;width:auto}.fcnav button.p{flex:2;margin:0;width:auto}.fcg{display:flex;gap:10px;width:100%}.fcg button{flex:1;margin:0;width:auto}.fcg .no{border-color:#c0392b;color:#c0392b}.fcg .ok{border-color:var(--g);color:var(--g)}#fmsg{min-height:20px;margin:4px 0 0}
@@ -103,24 +103,22 @@ function result(){const n=qs.length,pc=n?Math.round(score/n*100):0;S.hist.unshif
 app.innerHTML=`<div class="card"><h2>🏆 학습 완료!</h2><h1 style="font-size:44px">${pc}%</h1><p>${score} / ${n} 정답 · +${score*10} XP</p><h3>이번 오답</h3>${wrongRun.length?wrongRun.map(({q,t})=>`<details open><summary>${mname(q.m)} · ${L[q.k]}</summary><p class="mu">내 답</p>${valTerm(q.k,t)}<p class="mu">정답</p>${valTerm(q.k,q.ans)}</details>`).join(''):'<p>모두 맞혔어요! 🎉</p>'}
 ${wrongRun.length?'<button class="p" onclick="retryRun()">틀린 문제만 다시 풀기</button>':''}<button class="p" onclick="go(\'home\')">새로운 학습</button></div>`}
 function retryRun(){qs=shuffle(wrongRun.map(w=>makeQ(w.q.m,w.q.k)));begin()}
-const nItems=()=>({ms:S.notes.filter(n=>n.n).map(n=>({m:data.find(x=>x.name===n.n),k:n.k})).filter(x=>x.m),ls:S.notes.filter(n=>n.lm).map(n=>LM.find(x=>x.id===n.lm)).filter(Boolean)});
-function notes(){const {ms,ls}=nItems(),tot=ms.length+ls.length;
+const nItems=()=>({ms:S.notes.filter(n=>n.n).map(n=>({m:data.find(x=>x.name===n.n),k:n.k})).filter(x=>x.m)});
+function notes(){const {ms}=nItems(),tot=ms.length;
 app.innerHTML=`<div class="card"><h2>📝 오답노트 (${tot})</h2>${tot?
 (ms.length?`<h3>근육 (${ms.length})</h3>`+ms.map(({m,k})=>`<details><summary>${mname(m)} · ${L[k]}</summary>${valTerm(k,m[k])}</details>`).join('')+'<button class="p" onclick="studyNotes()">근육 오답 문제 풀기</button>':'')+
-(ls.length?`<h3>골학 (${ls.length})</h3>`+ls.map(l=>`<details><summary>${lt(l)}</summary>${term(l.bone,l.bone_old_ko,l.bone_new_ko)}<figure><img src="${esc(l.image)}" alt="${esc(l.name_en)} 위치를 붉게 표시한 뼈 이미지" loading="lazy" onclick="zoom(this)"><figcaption>${lcap(l)}</figcaption></figure></details>`).join('')+'<button class="p" onclick="studyLNotes()">골학 오답 문제 풀기</button>':'')+
 '<button style="margin-top:14px" onclick="if(confirm(\'오답노트를 모두 비울까요?\')){S.notes=[];save();notes()}">오답노트 비우기</button>':'<p class="mu">아직 틀린 문제가 없어요.</p>'}</div>`}
 function studyNotes(){const it=nItems().ms;if(!it.length)return;qs=shuffle(it).map(x=>makeQ(x.m,x.k));begin()}
-function studyLNotes(){const it=nItems().ls;if(!it.length)return;lqs=shuffle(it).map(makeLQ);beginL()}
 // ---- flashcards
 let fc={list:[],i:0,open:false,region:'',shuf:false,built:false},fcTx=0,fcTy=0,fcSw=0;
-function fcBuild(){fc.list=data.filter(m=>!fc.region||m.region===fc.region);if(fc.shuf)fc.list=shuffle(fc.list);fc.i=0;fc.open=false;fc.built=true}
-function fcMove(d){const n=fc.list.length;if(!n)return;fc.i=d>0?(fc.i+1)%n:(fc.i-1+n)%n;fc.open=false;fc.msg=''}
+function fcBuild(){fc.list=data.filter(m=>!fc.region||m.region===fc.region);if(fc.shuf)fc.list=shuffle(fc.list);fc.i=0;fc.open=true;fc.built=true}
+function fcMove(d){const n=fc.list.length;if(!n)return;fc.i=d>0?(fc.i+1)%n:(fc.i-1+n)%n;fc.open=true;fc.msg=''}
 function cards(){if(!fc.built)fcBuild();const regs=[...new Set(data.map(m=>m.region))];
 app.innerHTML=`<div class="card">
 
 <div class="row" style="margin-top:6px"><small class="mu" id="fcn"></small><small class="mu">좌우로 밀기 · ←/→ 키</small></div><progress id="fcp" max="1" value="0"></progress><div id="fmsg" class="mu" role="status" aria-live="polite"></div>
-<div ontouchstart="fcTs(event)" ontouchend="fcTe(event)"><div id="fcard" class="fcard" role="button" tabindex="0" aria-live="polite" onclick="fcFlip()" onkeydown="fcKey(event)"></div></div>
-<div class="fcnav"><div id="fgr" class="fcg"></div><button onclick="fcGo(-1)" aria-label="이전 근육">◀ 이전</button><button id="fnext" class="p" onclick="fcGo(1)" aria-label="다음 근육">다음 ▶</button></div><p class="mu" style="margin:10px 0 6px">🃏 카드를 누르면 기시·정지·신경지배·작용이 나와요. 펼친 뒤 <b>알아요 / 모르겠어요</b>를 누르면 다음 근육으로 넘어가고, 모르는 근육은 오답노트에 쌓여요.</p><details><summary>설정</summary><label for="fr">부위</label><select id="fr" onchange="fcSet()"><option value="">전체</option>${regs.map(r=>`<option value="${esc(r)}" ${fc.region===r?'selected':''}>${rg(r)}</option>`).join('')}</select>
+<div ontouchstart="fcTs(event)" ontouchend="fcTe(event)"><div id="fcard" class="fcard"  aria-live="polite"></div></div>
+<div class="fcnav"><div id="fgr" class="fcg"></div><button onclick="fcGo(-1)" aria-label="이전 근육">◀ 이전</button><button id="fnext" class="p" onclick="fcGo(1)" aria-label="다음 근육">다음 ▶</button></div><p class="mu" style="margin:10px 0 6px">🃏 <b>알아요 / 모르겠어요</b>를 누르면 다음 근육으로 넘어가요. 모르는 근육은 오답노트에 쌓여요.</p><details><summary>설정</summary><label for="fr">부위</label><select id="fr" onchange="fcSet()"><option value="">전체</option>${regs.map(r=>`<option value="${esc(r)}" ${fc.region===r?'selected':''}>${rg(r)}</option>`).join('')}</select>
 <label for="fs">순서</label><select id="fs" onchange="fcSet()"><option value="0" ${fc.shuf?'':'selected'}>차례대로</option><option value="1" ${fc.shuf?'selected':''}>섞기</option></select>
 <label for="ft">용어 표시</label><select id="ft" onchange="S.terms=this.value;save();fcDraw()">${[['all','전체 (영어+구용어+신용어)'],['en','영어만'],['old','영어+구용어'],['new','영어+신용어']].map(([v,t])=>`<option value="${v}" ${S.terms===v?'selected':''}>${t}</option>`).join('')}</select>
 <label for="fi">근육 이미지</label><select id="fi" onchange="S.img=this.value==='1';save();fcDraw()"><option value="1" ${S.img?'selected':''}>표시</option><option value="0" ${S.img?'':'selected'}>표시 안 함</option></select><label for="fp">그림 위치</label><select id="fp" onchange="S.ipos=this.value;save();fcDraw()"><option value="top" ${S.ipos==='bottom'?'':'selected'}>위 (이름 바로 아래)</option><option value="bottom" ${S.ipos==='bottom'?'selected':''}>아래 (글 다음)</option></select></details></div>`;fcDraw()}
@@ -134,7 +132,7 @@ const inN=S.notes.some(x=>x.n===m.name);
 el.className='fcard'+(fc.open?' open':'');el.setAttribute('aria-expanded',fc.open?'true':'false');
 el.innerHTML=fc.open?`<div class="fname">${mname(m)}</div>${S.img&&S.ipos!=='bottom'?`<div onclick="event.stopPropagation()" class="fpic t">${pic(m)}</div>`:''}${F.map(k=>`<div class="fcrow"><b>${L[k]}</b>${valTerm(k,m[k])}</div>`).join('')}${S.img&&S.ipos==='bottom'?`<div onclick="event.stopPropagation()" class="fpic" style="margin-top:10px">${pic(m)}</div>`:''}`:`<div class="fname">${mname(m,true)}</div>${inN?'<p class="mu" style="margin:6px 0 0">📝 오답노트에 있어요</p>':''}<p class="mu" style="margin-top:18px">👆 눌러서 확인</p>`}
 function fcGrade(ok){const m=fc.list[fc.i];if(!m)return;S.notes=S.notes.filter(x=>!(x.n===m.name&&F.includes(x.k)));if(!ok)F.forEach(k=>S.notes.push({n:m.name,k}));save();const nm=m.name;fcGo(1);fc.msg=ok?'😀 '+nm+' · 알아요':'📝 '+nm+' · 오답노트에 저장했어요';fcDraw()}
-function fcFlip(){if(Date.now()-fcSw<400)return;fc.open=!fc.open;fcDraw()}
+function fcFlip(){if(Date.now()-fcSw<400)return;}
 function fcGo(d){fcMove(d);fcDraw();const a=document.getElementById('fcn');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'})}
 function fcKey(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fcFlip()}}
 function fcTs(e){const t=e.changedTouches[0];fcTx=t.clientX;fcTy=t.clientY}
@@ -163,35 +161,29 @@ app.innerHTML=`<div class="card"><h2>⚙️ 데이터 관리</h2><p class="mu">�
 document.getElementById('f').onchange=async e=>{const m=document.getElementById('am');try{const rows=parseCSV(await e.target.files[0].text()),er=valid(rows);if(er.length)throw Error(er.slice(0,8).join('\n')+(er.length>8?`\n…외 ${er.length-8}건`:''));
 sv('mm3_backup',data);data=rows;sv('mm3_data',data);m.className='';m.textContent='✅ 반영 완료: '+rows.length+'개 근육 (이전 데이터는 백업됨)'}catch(x){m.className='err';m.textContent='❌ 가져오기 실패 (기존 데이터 유지)\n'+x.message}}}
 function restore(){const b=st('mm3_backup',null);if(b&&!valid(b).length){data=b;sv('mm3_data',b);admin()}else document.getElementById('am').textContent='복원할 백업이 없습니다.'}
-let LM=[],lqs=[],lqi=0,lscore=0,lstreak=0,lwrong=[];
-const GRP={Scapula:'S',Clavicle:'S',Humerus:'A',Radius:'F',Ulna:'F',Hamate:'H',Pisiform:'H'},NOPAIR=[['scapula-spine-of-scapula','scapula-root-of-spine-of-scapula']];
-function parseLM(t){t=t.replace(/^\uFEFF/,'');let rows=[],row=[],v='',q=false;for(let j=0;j<t.length;j++){let c=t[j];if(q){if(c==='"'&&t[j+1]==='"'){v+='"';j++}else if(c==='"')q=false;else v+=c}else if(c==='"'&&v==='')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[j+1]==='\n')j++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v=''}else v+=c}
-row.push(v);if(row.some(x=>x.trim()))rows.push(row);const h=rows.shift().map(x=>x.trim());if(['id','bone','name_en','image'].some(k=>!h.includes(k)))throw Error('landmarks.csv 필수 열이 없습니다');
-return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()]))).filter(x=>x.id&&x.name_en&&x.image)}
+let LM=[];
+function parseLM(t,req){t=t.replace(/^\uFEFF/,'');let rows=[],row=[],v='',q=false;for(let j=0;j<t.length;j++){let c=t[j];if(q){if(c==='"'&&t[j+1]==='"'){v+='"';j++}else if(c==='"')q=false;else v+=c}else if(c==='"'&&v==='')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[j+1]==='\n')j++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v=''}else v+=c}
+row.push(v);if(row.some(x=>x.trim()))rows.push(row);const h=rows.shift().map(x=>x.trim());if((req||['id','bone','name_en','image']).some(k=>!h.includes(k)))throw Error('필수 열이 없습니다');
+return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()]))).filter(x=>req?Object.values(x).some(Boolean):x.id&&x.name_en&&x.image)}
 async function loadLM(){try{const r=await fetch('landmarks.csv',{cache:'no-cache'});if(!r.ok)throw 0;const t=await r.text(),rows=parseLM(t);if(rows.length<4)throw 0;LM=rows;sv('mm4_lm',t)}catch(e){const t=st('mm4_lm',null);if(t){try{LM=parseLM(t)}catch(_){}}}}
 const lt=(l,big)=>term(l.name_en,l.name_old_ko,l.name_new_ko,big);
 function lcap(l){const lic=esc(l.image_license||'').replace('CC BY 4.0','<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>');return `${esc(l.image_author)} · <a href="${esc(l.image_source)}" target="_blank" rel="noopener">원본 데이터</a> · ${lic}`}
-function makeLQ(l){const c=LM.filter(x=>x.id!==l.id&&x.name_en.toLowerCase()!==l.name_en.toLowerCase()&&!NOPAIR.some(p=>p.includes(l.id)&&p.includes(x.id)));
-const rk=x=>(x.bone===l.bone?0:GRP[x.bone]&&GRP[x.bone]===GRP[l.bone]?1:2)+Math.random()*.6;c.sort((a,b)=>rk(a)-rk(b));return{l,opts:shuffle([l,...c.slice(0,3)])}}
+let LMM=[];
+async function loadLMM(){try{const r=await fetch('landmark_muscles.csv',{cache:'no-cache'});if(!r.ok)throw 0;const t=await r.text();LMM=parseLM(t,['landmark_id','muscle','role']);sv('mm4_lmm',t)}catch(e){const t=st('mm4_lmm',null);if(t){try{LMM=parseLM(t,['landmark_id','muscle','role'])}catch(_){}}}}
+const lmus=l=>LMM.filter(x=>x.landmark_id===l.id).map(x=>({m:data.find(d=>d.name===x.muscle),role:x.role})).filter(x=>x.m);
+function lmBody(l){const ms=lmus(l);
+return `<figure><img src="${esc(l.image)}" alt="${esc(l.name_en)} 위치를 붉게 표시한 뼈 이미지" loading="lazy" onclick="zoom(this)"><figcaption>${lcap(l)}</figcaption></figure>
+<div class="lmm"><b>이 부위에 붙는 근육</b>${ms.length?ms.map(({m,role})=>{const k=role==='기시'?'Origin':'Insertion';return `<div class="fcrow"><span class="badge">${esc(role)}</span> <a href="/muscles/${encodeURIComponent(m.name.replace(/ /g,'_'))}.html">${mname(m)}</a><div class="mu">${role}: ${valTerm(k,m[k])}</div></div>`}).join(''):'<p class="mu">이 부위에 기시·정지로 연결된 근육이 아직 없어요.</p>'}</div>`}
 function bone(){const bs=[...new Set(LM.map(l=>l.bone))];
-app.innerHTML=LM.length?`<div class="card"><h2>🦴 골학 퀴즈</h2><p class="mu">붉게 표시된 뼈의 구조물 이름을 맞혀 보세요. ${LM.length}개 부착점에서 출제됩니다.</p>
-<label>뼈 선택</label>${bs.map(b=>`<label class="chk"><input type="checkbox" class="bn" value="${esc(b)}" checked> ${esc(b)}</label>`).join('')}
-<label for="lc">문제 수</label><select id="lc"><option>10</option><option>20</option><option value="all">전체</option></select>
-<label for="tm2">용어 표시</label><select id="tm2" onchange="S.terms=this.value;save()">${[['all','전체 (영어+구용어+신용어)'],['en','영어만'],['old','영어+구용어'],['new','영어+신용어']].map(([v,t])=>`<option value="${v}" ${S.terms===v?'selected':''}>${t}</option>`).join('')}</select>
-<button class="p" onclick="startL()">골학 퀴즈 시작</button><p id="lm" class="err"></p><p class="mu"><a href="/landmarks/">부착점 사전 보기</a></p></div>`:'<div class="card"><p class="mu">골학 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>'}
-function startL(){const b=[...document.querySelectorAll('.bn:checked')].map(x=>x.value),c=document.getElementById('lc').value;if(!b.length){document.getElementById('lm').textContent='뼈를 하나 이상 선택하세요.';return}
-const p=shuffle(LM.filter(l=>b.includes(l.bone)));lqs=p.slice(0,c==='all'?p.length:+c).map(makeLQ);beginL()}
-function beginL(){lqi=lscore=lstreak=0;lwrong=[];view='bone';chrome();renderL()}
-function renderL(){locked=false;if(lqi>=lqs.length)return resultL();const q=lqs[lqi],l=q.l;
-app.innerHTML=`<div class="card"><div class="row"><small class="mu">${lqi+1} / ${lqs.length}</small><strong>🔥 ${lstreak}연속</strong></div><progress max="${lqs.length}" value="${lqi}"></progress><p><b>이미지에서 붉게 표시된 구조물은?</b></p><figure><img src="${esc(l.image)}" alt="붉게 강조된 뼈의 부착점" onclick="zoom(this)" onerror="this.outerHTML='<p class=mu>🖼️ 이미지를 불러오지 못했습니다.</p>'"><figcaption>${lcap(l)}</figcaption></figure><div id="o"></div><div id="fb" aria-live="polite"></div><button onclick="go('bone')">학습 종료</button></div>`;
-q.opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.innerHTML=lt(o);b.dataset.v=o.id;b.onclick=()=>pickL(q,o,b);document.getElementById('o').append(b)})}
-function pickL(q,o,b){if(locked)return;locked=true;const ok=o.id===q.l.id;
-if(ok){lscore++;lstreak++;S.xp+=10;S.best=Math.max(S.best,lstreak);S.notes=S.notes.filter(n=>n.lm!==q.l.id)}else{lstreak=0;lwrong.push({q,o});if(!S.notes.some(n=>n.lm===q.l.id))S.notes.push({lm:q.l.id})}
-save();chrome();document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.v===q.l.id)x.classList.add('good')});if(!ok)b.classList.add('bad');
-document.getElementById('fb').innerHTML=`<div class="fb"><b>${ok?'🎉 정답! +10 XP':'다시 기억해 봐요!'}</b><p>${term(q.l.bone,q.l.bone_old_ko,q.l.bone_new_ko)}</p>${lt(q.l)}<button class="p" onclick="lqi++;renderL()">${lqi+1<lqs.length?'다음 문제':'결과 보기'}</button></div>`}
-function resultL(){const n=lqs.length,pc=n?Math.round(lscore/n*100):0;S.hist.unshift({t:'🦴 '+new Date().toLocaleString('ko-KR'),s:lscore,n,pc});S.hist=S.hist.slice(0,50);save();
-app.innerHTML=`<div class="card"><h2>🏆 골학 퀴즈 완료!</h2><h1 style="font-size:44px">${pc}%</h1><p>${lscore} / ${n} 정답 · +${lscore*10} XP</p><h3>이번 오답</h3>${lwrong.length?lwrong.map(({q,o})=>`<details open><summary>${lt(q.l)}</summary><p class="mu">내 답</p>${lt(o)}</details>`).join(''):'<p>모두 맞혔어요! 🎉</p>'}${lwrong.length?'<p class="mu">틀린 문제는 오답노트에 저장되었어요.</p><button class="p" onclick="retryL()">틀린 문제만 다시 풀기</button>':''}<button class="p" onclick="go(\'bone\')">새로운 골학 퀴즈</button></div>`}
-function retryL(){lqs=shuffle(lwrong.map(w=>makeLQ(w.q.l)));beginL()}
+app.innerHTML=LM.length?`<div class="card"><h2>🦴 골학 사전</h2><p class="mu">부착점을 누르면 위치 그림과, 그 부위가 기시·정지가 되는 근육이 나와요. (${LM.length}개)</p>
+<input type="text" id="lq" placeholder="영어·구용어·신용어 검색" oninput="lmList()"><label for="lb">뼈</label><select id="lb" onchange="lmList()"><option value="">전체</option>${bs.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('')}</select>
+<label for="tm2">용어 표시</label><select id="tm2" onchange="S.terms=this.value;save();lmList()">${[['all','전체 (영어+구용어+신용어)'],['en','영어만'],['old','영어+구용어'],['new','영어+신용어']].map(([v,t])=>`<option value="${v}" ${S.terms===v?'selected':''}>${t}</option>`).join('')}</select>
+<div id="ll"></div><p class="mu"><a href="/landmarks/">부착점 사전 (웹페이지)</a></p></div>`:'<div class="card"><p class="mu">골학 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>';if(LM.length)lmList()}
+function lmList(){const q=document.getElementById('lq').value.trim().toLowerCase(),b=document.getElementById('lb').value;
+const l=LM.filter(x=>(!b||x.bone===b)&&(!q||[x.name_en,x.name_old_ko,x.name_new_ko,x.bone,x.bone_old_ko,x.bone_new_ko].some(y=>(y||'').toLowerCase().includes(q))));
+const open=new Set([...document.querySelectorAll('#ll details[open]')].map(e=>e.dataset.id));
+let h='',cur='';l.forEach(x=>{if(x.bone!==cur){cur=x.bone;h+=`<h3>${term(x.bone,x.bone_old_ko,x.bone_new_ko)}</h3>`}const n=lmus(x).length;h+=`<details data-id="${esc(x.id)}" ${open.has(x.id)?'open':''}><summary>${lt(x)}${n?` <small class="mu">· 근육 ${n}</small>`:''}</summary>${lmBody(x)}</details>`});
+document.getElementById('ll').innerHTML=h||'<p class="mu">검색 결과가 없어요.</p>'}
 async function loadCSV(){try{const r=await fetch('muscles.csv',{cache:'no-cache'});if(!r.ok)throw 0;const t=await r.text(),rows=parseCSV(t);if(valid(rows).length)throw 0;data=rows;sv('mm4_csv',t)}catch(e){const t=st('mm4_csv',null);if(t){try{const rows=parseCSV(t);if(!valid(rows).length)data=rows}catch(_){}}}}
-if(typeof document!=='undefined'&&document.body){bindKeys();Promise.all([loadCSV(),loadLM()]).then(()=>go('home'))}else globalThis.MM={DEFAULT,F,makeQ,distractors,valid,parseCSV,data:()=>data,pool,loadCSV,loadLM,makeLQ,parseLM,LM:()=>LM,fc:()=>fc,fcBuild,fcMove,nItems};
+if(typeof document!=='undefined'&&document.body){bindKeys();Promise.all([loadCSV(),loadLM(),loadLMM()]).then(()=>go('home'))}else globalThis.MM={DEFAULT,F,makeQ,distractors,valid,parseCSV,data:()=>data,pool,loadCSV,loadLM,parseLM,LM:()=>LM,fc:()=>fc,fcBuild,fcMove,nItems};
 </script></body></html>
