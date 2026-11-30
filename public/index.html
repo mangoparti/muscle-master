@@ -25,7 +25,7 @@ figure{margin:10px 0}figure img{max-width:100%;max-height:340px;display:block;ma
 .err{color:var(--r);white-space:pre-wrap}details{border-top:1px solid var(--bd);padding:10px 0}
 .fcard{min-height:280px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:2px solid var(--bd);border-radius:22px;padding:16px 14px;margin-top:8px;cursor:pointer;background:var(--bg);-webkit-tap-highlight-color:transparent}
 .fcard.open{align-items:stretch;text-align:left;justify-content:flex-start}
-.fcard:focus-visible{outline:3px solid #3182ce}
+.fname .en{display:block;font-size:30px;font-weight:800;line-height:1.2;color:var(--g)}.fname .ko{display:block;font-size:19px;font-weight:600;margin-top:4px}.fcard.open .fname .en{font-size:26px}.fcard.open .fname .ko{font-size:17px}.fcard:focus-visible{outline:3px solid #3182ce}
 .fcard figure img{max-height:200px}.fcrow{border-top:1px solid var(--bd);padding:6px 0}.fcrow b{display:block;color:var(--g);font-size:13px}
 .fcnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--card);padding:8px 0}
 .fcnav button{flex:1;margin:0;width:auto}.fcnav button.p{flex:2;margin:0;width:auto}.fcg{display:flex;gap:10px;width:100%}.fcg button{flex:1;margin:0;width:auto}.fcg .no{border-color:#c0392b;color:#c0392b}.fcg .ok{border-color:var(--g);color:var(--g)}#fmsg{min-height:20px;margin:4px 0 0}
@@ -116,14 +116,14 @@ let fc={list:[],i:0,open:false,region:'',shuf:false,built:false},fcTx=0,fcTy=0,f
 function fcBuild(){fc.list=data.filter(m=>!fc.region||m.region===fc.region);if(fc.shuf)fc.list=shuffle(fc.list);fc.i=0;fc.open=false;fc.built=true}
 function fcMove(d){const n=fc.list.length;if(!n)return;fc.i=d>0?(fc.i+1)%n:(fc.i-1+n)%n;fc.open=false;fc.msg=''}
 function cards(){if(!fc.built)fcBuild();const regs=[...new Set(data.map(m=>m.region))];
-app.innerHTML=`<div class="card"><p class="mu" style="margin:0 0 6px">🃏 카드를 누르면 기시·정지·신경지배·작용이 나와요. 펼친 뒤 <b>알아요 / 모르겠어요</b>를 누르면 다음 근육으로 넘어가고, 모르는 근육은 오답노트에 쌓여요.</p>
-<details><summary>설정</summary><label for="fr">부위</label><select id="fr" onchange="fcSet()"><option value="">전체</option>${regs.map(r=>`<option value="${esc(r)}" ${fc.region===r?'selected':''}>${rg(r)}</option>`).join('')}</select>
-<label for="fs">순서</label><select id="fs" onchange="fcSet()"><option value="0" ${fc.shuf?'':'selected'}>차례대로</option><option value="1" ${fc.shuf?'selected':''}>섞기</option></select>
-<label for="ft">용어 표시</label><select id="ft" onchange="S.terms=this.value;save();fcDraw()">${[['all','전체 (영어+구용어+신용어)'],['en','영어만'],['old','영어+구용어'],['new','영어+신용어']].map(([v,t])=>`<option value="${v}" ${S.terms===v?'selected':''}>${t}</option>`).join('')}</select>
-<label for="fi">근육 이미지</label><select id="fi" onchange="S.img=this.value==='1';save();fcDraw()"><option value="1" ${S.img?'selected':''}>표시</option><option value="0" ${S.img?'':'selected'}>표시 안 함</option></select></details>
+app.innerHTML=`<div class="card">
+
 <div class="row" style="margin-top:6px"><small class="mu" id="fcn"></small><small class="mu">좌우로 밀기 · ←/→ 키</small></div><progress id="fcp" max="1" value="0"></progress><div id="fmsg" class="mu" role="status" aria-live="polite"></div>
 <div ontouchstart="fcTs(event)" ontouchend="fcTe(event)"><div id="fcard" class="fcard" role="button" tabindex="0" aria-live="polite" onclick="fcFlip()" onkeydown="fcKey(event)"></div></div>
-<div class="fcnav"><div id="fgr" class="fcg"></div><button onclick="fcGo(-1)" aria-label="이전 근육">◀ 이전</button><button id="fnext" class="p" onclick="fcGo(1)" aria-label="다음 근육">다음 ▶</button></div></div>`;fcDraw()}
+<div class="fcnav"><div id="fgr" class="fcg"></div><button onclick="fcGo(-1)" aria-label="이전 근육">◀ 이전</button><button id="fnext" class="p" onclick="fcGo(1)" aria-label="다음 근육">다음 ▶</button></div><p class="mu" style="margin:10px 0 6px">🃏 카드를 누르면 기시·정지·신경지배·작용이 나와요. 펼친 뒤 <b>알아요 / 모르겠어요</b>를 누르면 다음 근육으로 넘어가고, 모르는 근육은 오답노트에 쌓여요.</p><details><summary>설정</summary><label for="fr">부위</label><select id="fr" onchange="fcSet()"><option value="">전체</option>${regs.map(r=>`<option value="${esc(r)}" ${fc.region===r?'selected':''}>${rg(r)}</option>`).join('')}</select>
+<label for="fs">순서</label><select id="fs" onchange="fcSet()"><option value="0" ${fc.shuf?'':'selected'}>차례대로</option><option value="1" ${fc.shuf?'selected':''}>섞기</option></select>
+<label for="ft">용어 표시</label><select id="ft" onchange="S.terms=this.value;save();fcDraw()">${[['all','전체 (영어+구용어+신용어)'],['en','영어만'],['old','영어+구용어'],['new','영어+신용어']].map(([v,t])=>`<option value="${v}" ${S.terms===v?'selected':''}>${t}</option>`).join('')}</select>
+<label for="fi">근육 이미지</label><select id="fi" onchange="S.img=this.value==='1';save();fcDraw()"><option value="1" ${S.img?'selected':''}>표시</option><option value="0" ${S.img?'':'selected'}>표시 안 함</option></select></details></div>`;fcDraw()}
 function fcSet(){fc.region=document.getElementById('fr').value;fc.shuf=document.getElementById('fs').value==='1';fcBuild();fcDraw()}
 function fcDraw(){const el=document.getElementById('fcard');if(!el)return;const n=fc.list.length;
 if(!n){el.className='fcard';el.innerHTML='<p class="mu">이 부위에 근육이 없습니다.</p>';return}
@@ -132,7 +132,7 @@ const p=document.getElementById('fcp');p.max=n;p.value=fc.i+1;document.getElemen
 document.getElementById('fmsg').textContent=fc.msg||'';document.getElementById('fgr').innerHTML=fc.open?'<button class="no" onclick="fcGrade(false)">😕 모르겠어요</button><button class="ok" onclick="fcGrade(true)">😀 알아요</button>':'';
 const inN=S.notes.some(x=>x.n===m.name);
 el.className='fcard'+(fc.open?' open':'');el.setAttribute('aria-expanded',fc.open?'true':'false');
-el.innerHTML=fc.open?`${mname(m)}${F.map(k=>`<div class="fcrow"><b>${L[k]}</b>${valTerm(k,m[k])}</div>`).join('')}${S.img?`<div onclick="event.stopPropagation()" style="margin-top:10px">${pic(m)}</div>`:''}`:`${mname(m,true)}${inN?'<p class="mu" style="margin:6px 0 0">📝 오답노트에 있어요</p>':''}<p class="mu" style="margin-top:18px">👆 눌러서 확인</p>`}
+el.innerHTML=fc.open?`<div class="fname">${mname(m)}</div>${F.map(k=>`<div class="fcrow"><b>${L[k]}</b>${valTerm(k,m[k])}</div>`).join('')}${S.img?`<div onclick="event.stopPropagation()" style="margin-top:10px">${pic(m)}</div>`:''}`:`<div class="fname">${mname(m,true)}</div>${inN?'<p class="mu" style="margin:6px 0 0">📝 오답노트에 있어요</p>':''}<p class="mu" style="margin-top:18px">👆 눌러서 확인</p>`}
 function fcGrade(ok){const m=fc.list[fc.i];if(!m)return;S.notes=S.notes.filter(x=>!(x.n===m.name&&F.includes(x.k)));if(!ok)F.forEach(k=>S.notes.push({n:m.name,k}));save();const nm=m.name;fcGo(1);fc.msg=ok?'😀 '+nm+' · 알아요':'📝 '+nm+' · 오답노트에 저장했어요';fcDraw()}
 function fcFlip(){if(Date.now()-fcSw<400)return;fc.open=!fc.open;fcDraw()}
 function fcGo(d){fcMove(d);fcDraw();const a=document.getElementById('fcn');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'})}
