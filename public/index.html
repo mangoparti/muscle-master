@@ -68,7 +68,7 @@ function makeQ(m,k){let ds=distractors(m,k);return{m,k,ans:m[k],opts:shuffle([m[
 function pool(regions,fields){return data.filter(m=>!regions.length||regions.includes(m.region)).flatMap(m=>F.filter(k=>fields.includes(k)).map(k=>({m,k})))}
 // ---- state
 let view='home',qs=[],qi=0,score=0,streak=0,wrongRun=[],locked=false,mode='';const app=document.getElementById('app');
-const NAV=[['home','🎯','학습'],['cards','🃏','카드'],['bone','🦴','골학'],['notes','📝','오답노트'],['hist','📊','기록']];
+const NAV=[['home','🎯','학습'],['cards','🃏','카드'],['dict','📖','사전'],['bone','🦴','골학'],['notes','📝','오답노트'],['hist','📊','기록']];
 function chrome(){document.getElementById('xp').textContent='⭐ '+S.xp+' XP';document.getElementById('lv').textContent='Lv.'+(Math.floor(S.xp/100)+1)+' · 🔥최고 '+S.best;
 document.getElementById('nav').innerHTML=NAV.map(([v,i,t])=>`<button class="${view===v?'on':''}" onclick="go('${v}')">${i}<br>${t}</button>`).join('')}
 function go(v){view=v;chrome();({home,cards,dict,bone,notes,hist,quiz:render})[v]()}
@@ -142,9 +142,12 @@ function hist(){app.innerHTML=`<div class="card"><h2>📊 학습 기록</h2><p>�
 // ---- dictionary
 function dict(){const regs=[...new Set(data.map(m=>m.region))];
 app.innerHTML=`<div class="card"><h2>📖 근육 사전</h2><input type="text" id="q" placeholder="영어·구용어·신용어 검색" oninput="dl()"><label for="dr">부위</label><select id="dr" onchange="dl()"><option value="">전체</option>${regs.map(r=>`<option value="${r}">${rg(r)}</option>`).join('')}</select><div id="dl"></div></div>`;dl()}
+function mLinks(m){const ls=LMM.filter(x=>x.muscle===m.name).map(x=>({l:LM.find(y=>y.id===x.landmark_id),role:x.role})).filter(x=>x.l);
+return ls.length?`<div class="lmm"><b>연결된 뼈 부착점</b>${ls.map(({l,role})=>`<div class="fcrow"><span class="badge">${esc(role)}</span> <a href="#" onclick="goL('${esc(l.id)}');return false">${lt(l)}</a><div class="mu">${term(l.bone,l.bone_old_ko,l.bone_new_ko)}</div></div>`).join('')}</div>`:''}
+function goL(id){view='bone';chrome();bone();const d=document.querySelector(`#ll details[data-id="${id}"]`);if(d){d.open=true;d.scrollIntoView({block:'start'})}}
 function dl(){const q=document.getElementById('q').value.trim().toLowerCase(),r=document.getElementById('dr').value;
 const l=data.filter(m=>(!r||m.region===r)&&(!q||[m.name,m['Old Korean'],m['New Korean']].some(x=>(x||'').toLowerCase().includes(q))));
-document.getElementById('dl').innerHTML=l.length?l.map(m=>`<details><summary>${mname(m)}</summary>${pic(m)}${F.map(k=>`<p><b>${L[k]}</b>${valTerm(k,m[k])}</p>`).join('')}</details>`).join(''):'<p class="mu">검색 결과가 없습니다.</p>'}
+document.getElementById('dl').innerHTML=l.length?l.map(m=>`<details><summary>${mname(m)}</summary>${pic(m)}${F.map(k=>`<p><b>${L[k]}</b>${valTerm(k,m[k])}</p>`).join('')}${mLinks(m)}</details>`).join(''):'<p class="mu">검색 결과가 없습니다.</p>'}
 // ---- admin (local to this browser)
 const COLS=['name','region',...F,'Image','Image author','Image source','Image license','Old Korean','New Korean',...F.flatMap(k=>[k+' Old Korean',k+' New Korean'])];
 function parseCSV(t){t=t.replace(/^\uFEFF/,'');let rows=[],row=[],v='',q=false;for(let j=0;j<t.length;j++){let c=t[j];if(q){if(c==='"'&&t[j+1]==='"'){v+='"';j++}else if(c==='"')q=false;else v+=c}else if(c==='"'&&v==='')q=true;else if(c===','){row.push(v);v=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[j+1]==='\n')j++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v=''}else v+=c}
