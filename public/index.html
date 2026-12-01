@@ -66,49 +66,86 @@ if(out.length<3){let rest=pool.filter(c=>!out.includes(c)).sort((p,q)=>rank(p)-r
 return out.map(c=>c.v)}
 function makeQ(m,k){let ds=distractors(m,k);return{m,k,ans:m[k],opts:shuffle([m[k],...ds])}}
 function pool(regions,fields){return data.filter(m=>!regions.length||regions.includes(m.region)).flatMap(m=>F.filter(k=>fields.includes(k)).map(k=>({m,k})))}
+// ---- 그림·동작 문제
+const MV=[
+{id:'elbowF',en:'Elbow flexion',ko:'주관절 굴곡',yes:['Biceps brachii','Brachialis','Brachioradialis','Pronator teres'],no:['Triceps brachii','Anconeus','Trapezius','Serratus anterior','Rhomboid major','Rhomboid minor','Levator scapulae','Pectoralis minor','Supraspinatus','Infraspinatus','Teres minor','Subscapularis','Latissimus dorsi','Teres major','Pronator quadratus','Extensor digitorum']},
+{id:'elbowE',en:'Elbow extension',ko:'주관절 신전',yes:['Triceps brachii','Anconeus'],no:['Biceps brachii','Brachialis','Brachioradialis','Trapezius','Serratus anterior','Rhomboid major','Rhomboid minor','Levator scapulae','Pectoralis minor','Supraspinatus','Subscapularis','Pronator quadratus','Flexor pollicis longus']},
+{id:'pron',en:'Forearm pronation',ko:'전완 회내',yes:['Pronator teres','Pronator quadratus'],no:['Biceps brachii','Brachialis','Triceps brachii','Anconeus','Deltoid','Trapezius','Supraspinatus','Infraspinatus','Teres minor','Levator scapulae','Extensor digitorum','Serratus anterior']},
+{id:'shF',en:'Shoulder flexion',ko:'견관절 굴곡',yes:['Deltoid','Biceps brachii','Coracobrachialis','Pectoralis major'],no:['Rhomboid major','Rhomboid minor','Levator scapulae','Pectoralis minor','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Flexor carpi radialis','Extensor carpi radialis longus','Extensor digitorum']},
+{id:'shE',en:'Shoulder extension',ko:'견관절 신전',yes:['Latissimus dorsi','Deltoid','Infraspinatus','Teres minor','Teres major','Triceps brachii','Pectoralis major'],no:['Brachialis','Brachioradialis','Coracobrachialis','Subscapularis','Pectoralis minor','Rhomboid major','Rhomboid minor','Levator scapulae','Anconeus','Flexor carpi radialis','Extensor digitorum','Supraspinatus']},
+{id:'shAd',en:'Shoulder adduction',ko:'견관절 내전',yes:['Pectoralis major','Latissimus dorsi','Teres major','Coracobrachialis'],no:['Supraspinatus','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Flexor carpi radialis','Extensor carpi radialis longus','Extensor carpi radialis brevis','Extensor digitorum','Flexor digitorum superficialis']},
+{id:'shIR',en:'Shoulder internal rotation',ko:'견관절 내회전',yes:['Pectoralis major','Latissimus dorsi','Deltoid','Subscapularis','Teres major'],no:['Infraspinatus','Teres minor','Supraspinatus','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Extensor digitorum','Extensor carpi radialis brevis','Flexor pollicis longus']},
+{id:'shER',en:'Shoulder external rotation',ko:'견관절 외회전',yes:['Infraspinatus','Teres minor','Deltoid'],no:['Subscapularis','Pectoralis major','Latissimus dorsi','Teres major','Pectoralis minor','Coracobrachialis','Brachialis','Brachioradialis','Anconeus','Pronator quadratus']},
+{id:'scRet',en:'Scapular retraction',ko:'견갑골 후인',yes:['Rhomboid major','Rhomboid minor','Trapezius'],no:['Serratus anterior','Pectoralis minor','Pectoralis major','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Flexor carpi radialis','Extensor digitorum']},
+{id:'scPro',en:'Scapular protraction',ko:'견갑골 전인',yes:['Serratus anterior','Pectoralis minor'],no:['Rhomboid major','Rhomboid minor','Levator scapulae','Brachialis','Anconeus','Pronator quadratus','Flexor carpi radialis','Extensor digitorum']},
+{id:'scEl',en:'Scapular elevation',ko:'견갑골 거상',yes:['Trapezius','Levator scapulae'],no:['Pectoralis minor','Latissimus dorsi','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Flexor carpi radialis','Extensor digitorum','Subscapularis']},
+{id:'scDp',en:'Scapular depression',ko:'견갑골 하강',yes:['Trapezius','Pectoralis minor'],no:['Levator scapulae','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Flexor carpi radialis','Extensor digitorum','Supraspinatus','Subscapularis']},
+{id:'scUp',en:'Scapular upward rotation',ko:'견갑골 상방회전',yes:['Trapezius','Serratus anterior'],no:['Rhomboid major','Rhomboid minor','Levator scapulae','Pectoralis minor','Brachialis','Anconeus','Pronator quadratus','Extensor digitorum']},
+{id:'scDn',en:'Scapular downward rotation',ko:'견갑골 하방회전',yes:['Rhomboid major','Rhomboid minor','Levator scapulae','Pectoralis minor'],no:['Trapezius','Serratus anterior','Brachialis','Brachioradialis','Anconeus','Pronator quadratus','Extensor digitorum','Supraspinatus']},
+{id:'wF',en:'Wrist flexion',ko:'손목 굴곡',yes:['Flexor carpi radialis','Flexor carpi ulnaris','Palmaris longus'],no:['Extensor carpi radialis longus','Extensor carpi radialis brevis','Extensor digitorum','Anconeus','Triceps brachii','Supraspinatus','Deltoid','Trapezius','Serratus anterior','Biceps brachii']},
+{id:'wE',en:'Wrist extension',ko:'손목 신전',yes:['Extensor carpi radialis longus','Extensor carpi radialis brevis'],no:['Flexor carpi radialis','Flexor carpi ulnaris','Palmaris longus','Pronator teres','Pronator quadratus','Biceps brachii','Brachialis','Trapezius','Serratus anterior','Deltoid','Supraspinatus']}];
+const byN=n=>data.find(x=>x.name===n),mvName=v=>`${v.en} (${v.ko})`,imgOk=m=>m.Image&&m['Image source']&&m['Image license']&&m['Image author'];
+function makeImgQ(m){const ds=[...shuffle(data.filter(x=>x!==m&&x.region===m.region)),...shuffle(data.filter(x=>x!==m&&x.region!==m.region))].slice(0,3).map(x=>x.name);return{t:'img',m,k:'IMG',ans:m.name,opts:shuffle([m.name,...ds])}}
+function makeMvQ(id){const [k,s]=id.split(':'),v=MV.find(x=>x.id===k);if(!v)return null;const yes=v.yes.filter(byN),no=v.no.filter(byN);
+if(s==='Y'){if(!yes.length||no.length<3)return null;const a=shuffle(yes)[0];return{t:'mv',id,v,neg:false,m:byN(a),ans:a,opts:shuffle([a,...shuffle(no).slice(0,3)])}}
+if(yes.length<3||!no.length)return null;const a=shuffle(no)[0];return{t:'mv',id,v,neg:true,m:byN(a),ans:a,opts:shuffle([a,...shuffle(yes).slice(0,3)])}}
+const MVQ=MV.flatMap(v=>[v.id+':Y',v.id+':N']).filter(id=>makeMvQ(id)),mvStem=q=>`다음 중 ${mvName(q.v)}에 관여하는 근육${q.neg?'이 아닌 것':''}은?`;
+const remake=q=>q.t==='img'?makeImgQ(q.m):q.t==='mv'?makeMvQ(q.id):makeQ(q.m,q.k);
+const qHead=q=>q.t==='img'?'🖼️ 그림 보고 근육 이름 맞히기':q.t==='mv'?esc(mvStem(q)):`${mname(q.m)} · ${L[q.k]}`;
+const ansH=(q,t)=>(q.t||'f')==='f'?valTerm(q.k,t):mname(byN(t));
+const mvList=v=>`<p class="mu">${esc(mvName(v))}에 관여하는 근육</p>${v.yes.filter(byN).map(n=>`<div class="fcrow">${mname(byN(n))}</div>`).join('')}`;
+function buildQs(r,f,useImg,useMv,c){const g=[];if(f.length)g.push(shuffle(pool(r,f)).map(q=>makeQ(q.m,q.k)));
+if(useImg)g.push(shuffle(data.filter(m=>(!r.length||r.includes(m.region))&&imgOk(m))).map(makeImgQ));
+if(useMv)g.push(shuffle(MVQ).map(makeMvQ));
+const out=[];let i=0;while(g.some(a=>a.length)&&(c==='all'||out.length<+c)){const a=g[i%g.length];if(a.length)out.push(a.shift());i++}return shuffle(out)}
 // ---- state
 let view='home',qs=[],qi=0,score=0,streak=0,wrongRun=[],locked=false,mode='';const app=document.getElementById('app');
 const NAV=[['home','🎯','학습'],['cards','🃏','카드'],['dict','📖','사전'],['bone','🦴','골학'],['notes','📝','오답노트'],['hist','📊','기록']];
 function chrome(){document.getElementById('xp').textContent='⭐ '+S.xp+' XP';document.getElementById('lv').textContent='Lv.'+(Math.floor(S.xp/100)+1)+' · 🔥최고 '+S.best;
 document.getElementById('nav').innerHTML=NAV.map(([v,i,t])=>`<button class="${view===v?'on':''}" onclick="go('${v}')">${i}<br>${t}</button>`).join('')}
 function go(v){view=v;chrome();({home,cards,dict,bone,notes,hist,shop,quiz:render})[v]()}
-function pic(m){const ok=/^(https:\/\/|data:image\/|images\/)/.test(m.Image||'')&&m['Image source']&&m['Image license']&&m['Image author'];const lk=(u,t)=>/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:esc(t+': '+u);
+function pic(m,hide){const ok=/^(https:\/\/|data:image\/|images\/)/.test(m.Image||'')&&m['Image source']&&m['Image license']&&m['Image author'];const lk=(u,t)=>/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:esc(t+': '+u);
 if(!ok)return`<p class="mu">🖼️ 이미지 미등록 (확보 필요)</p>`;
-return`<figure><img loading="lazy" src="${esc(m.Image)}" alt="${esc(m.name)}" onclick="zoom(this)" onerror="this.outerHTML='<p class=mu>🖼️ 이미지를 불러오지 못했습니다. 원본 출처 링크에서 확인하세요.</p>'"><figcaption>${esc(m['Image author'])} · ${lk(m['Image source'],'출처')} · ${lk(m['Image license'],'라이선스')}</figcaption></figure>`}
+return`<figure><img loading="lazy" src="${esc(m.Image)}" alt="${hide?'근육 일러스트':esc(m.name)}" onclick="zoom(this)" onerror="this.outerHTML='<p class=mu>🖼️ 이미지를 불러오지 못했습니다. 원본 출처 링크에서 확인하세요.</p>'"><figcaption>${esc(m['Image author'])} · ${lk(m['Image source'],'출처')} · ${lk(m['Image license'],'라이선스')}</figcaption></figure>`}
 function zoom(i){const z=document.getElementById('zoom');z.querySelector('img').src=i.src;z.style.display='flex'}
 // ---- home
 function home(){const regs=[...new Set(data.map(m=>m.region))];
 app.innerHTML=chCard()+`<div class="card"><h2>기능해부학 암기 훈련!</h2><p class="mu">${data.length}개 근육 × ${F.length}개 항목 = ${data.length*F.length}개 문제가 DB에서 자동 생성됩니다.</p>
 <label>신체 부위</label>${regs.map(r=>`<label class="chk"><input type="checkbox" class="rg" value="${r}" checked> ${rg(r)}</label>`).join('')}
 <label>출제 항목</label>${F.map(k=>`<label class="chk"><input type="checkbox" class="fd" value="${k}" checked> ${L[k]}</label>`).join('')}
+<label>추가 문제 유형</label><label class="chk"><input type="checkbox" id="tyi" checked> 🖼️ 그림 보고 근육 이름 맞히기</label><label class="chk"><input type="checkbox" id="tym" checked> 🔁 동작에 관여하는 근육 (예: Elbow flexion에 관여하지 않는 근육은?)</label>
 <label for="cnt">문제 수</label><select id="cnt"><option>10</option><option>20</option><option>30</option><option value="all">전체</option></select>
 <label for="tm">용어 표시</label><select id="tm" onchange="S.terms=this.value;save()">${[['all','전체 (영어+구용어+신용어)'],['en','영어만'],['old','영어+구용어'],['new','영어+신용어']].map(([v,t])=>`<option value="${v}" ${S.terms===v?'selected':''}>${t}</option>`).join('')}</select>
 <label for="im">근육 이미지</label><select id="im" onchange="S.img=this.value==='1';save()"><option value="1" ${S.img?'selected':''}>표시</option><option value="0" ${S.img?'':'selected'}>표시 안 함</option></select>
 <button class="p" onclick="startQuiz()">학습 시작</button><p id="hm" class="err"></p></div>`}
 function startQuiz(){const r=[...document.querySelectorAll('.rg:checked')].map(x=>x.value),f=[...document.querySelectorAll('.fd:checked')].map(x=>x.value),c=document.getElementById('cnt').value;
-if(!f.length||!r.length){document.getElementById('hm').textContent='부위와 출제 항목을 하나 이상 선택하세요.';return}
-let p=shuffle(pool(r,f));qs=p.slice(0,c==='all'?p.length:+c).map(q=>makeQ(q.m,q.k));mode='quiz';begin()}
+const ui=document.getElementById('tyi').checked,um=document.getElementById('tym').checked;
+if((!f.length&&!ui&&!um)||(!r.length&&!um)){document.getElementById('hm').textContent='부위와 출제 항목(또는 추가 문제 유형)을 하나 이상 선택하세요.';return}
+qs=buildQs(r,f,ui,um,c);if(!qs.length){document.getElementById('hm').textContent='선택한 조건에 맞는 문제가 없어요.';return}mode='quiz';begin()}
 function begin(){qi=score=streak=0;wrongRun=[];view='quiz';chrome();render()}
-function render(){locked=false;if(qi>=qs.length)return result();const q=qs[qi];
+function render(){locked=false;if(qi>=qs.length)return result();const q=qs[qi],ty=q.t||'f';
+const head=ty==='img'?'🖼️ 그림 보고 근육 이름 맞히기':ty==='mv'?'🔁 동작과 근육':`${rg(q.m.region)} · ${L[q.k]}`;
+const body=ty==='img'?`${pic(q.m,true)}<p><b>이 근육의 이름은?</b></p>`:ty==='mv'?`<p style="font-size:18px"><b>${esc(mvStem(q))}</b></p>`:`${mname(q.m,true)}${S.img?pic(q.m):''}<p><b>위 근육의 ${L[q.k]}에 해당하는 것은?</b></p>`;
 app.innerHTML=`<div class="card"><div class="row"><small class="mu">${qi+1} / ${qs.length}</small><strong>🔥 ${streak}연속</strong></div><progress max="${qs.length}" value="${qi}"></progress>
-<p class="mu">${rg(q.m.region)} · ${L[q.k]}</p>${mname(q.m,true)}${S.img?pic(q.m):''}<p><b>위 근육의 ${L[q.k]}에 해당하는 것은?</b></p><div id="o"></div><div id="fb" aria-live="polite"></div><button onclick="go('home')">학습 종료</button></div>`;
-q.opts.forEach(t=>{const b=document.createElement('button');b.className='opt';b.innerHTML=valTerm(q.k,t);b.dataset.v=t;b.onclick=()=>pick(q,t,b);document.getElementById('o').append(b)})}
+<p class="mu">${head}</p>${body}<div id="o"></div><div id="fb" aria-live="polite"></div><button onclick="go('home')">학습 종료</button></div>`;
+q.opts.forEach(t=>{const b=document.createElement('button');b.className='opt';b.innerHTML=ty==='f'?valTerm(q.k,t):mname(byN(t));b.dataset.v=t;b.onclick=()=>pick(q,t,b);document.getElementById('o').append(b)})}
 function burst(){for(let i=0;i<10;i++){const s=document.createElement('span');s.className='bu';s.textContent=['⭐','✨','💪','🎉'][i%4];s.style.setProperty('--x',(Math.random()*240-120)+'px');s.style.marginLeft=(Math.random()*60-30)+'px';document.body.append(s);setTimeout(()=>s.remove(),1000)}}
-function pick(q,t,b){if(locked)return;locked=true;const ok=t===q.ans,key=q.m.name+'|'+q.k;
-if(ok){score++;streak++;gain(10);S.best=Math.max(S.best,streak);S.notes=S.notes.filter(n=>n.n+'|'+n.k!==key);burst()}
-else{streak=0;wrongRun.push({q,t});if(!S.notes.some(n=>n.n+'|'+n.k===key))S.notes.push({n:q.m.name,k:q.k})}
+function pick(q,t,b){if(locked)return;locked=true;const ty=q.t||'f',ok=t===q.ans,same=ty==='mv'?(n=>n.mv===q.id):(n=>n.n===q.m.name&&n.k===q.k);
+if(ok){score++;streak++;gain(10);S.best=Math.max(S.best,streak);S.notes=S.notes.filter(n=>!same(n));burst()}
+else{streak=0;wrongRun.push({q,t});if(!S.notes.some(same))S.notes.push(ty==='mv'?{mv:q.id}:{n:q.m.name,k:q.k})}
 save();chrome();document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.v===q.ans)x.classList.add('good')});if(!ok)b.classList.add('bad');
-document.getElementById('fb').innerHTML=`<div class="fb"><b>${ok?'🎉 정답! +10 XP':'다시 기억해 봐요!'}</b><p>${esc(q.m.name)}의 ${L[q.k]}</p>${valTerm(q.k,q.ans)}<button class="p" onclick="qi++;render()">${qi+1<qs.length?'다음 문제':'결과 보기'}</button></div>`}
+document.getElementById('fb').innerHTML=`<div class="fb"><b>${ok?'🎉 정답! +10 XP':'다시 기억해 봐요!'}</b>${ty==='f'?`<p>${esc(q.m.name)}의 ${L[q.k]}</p>${valTerm(q.k,q.ans)}`:ty==='img'?`<p class="mu">${rg(q.m.region)} 근육</p>${mname(q.m,true)}`:`${mvList(q.v)}${q.neg?`<p class="mu">정답 ${mname(q.m)}은(는) 이 동작에 관여하지 않아요.</p>`:''}`}<button class="p" onclick="qi++;render()">${qi+1<qs.length?'다음 문제':'결과 보기'}</button></div>`}
 function result(){const n=qs.length,pc=n?Math.round(score/n*100):0;S.hist.unshift({t:new Date().toLocaleString('ko-KR'),s:score,n,pc});S.hist=S.hist.slice(0,50);save();
-app.innerHTML=`<div class="card"><h2>🏆 학습 완료!</h2><h1 style="font-size:44px">${pc}%</h1><p>${score} / ${n} 정답 · +${score*10} XP</p><h3>이번 오답</h3>${wrongRun.length?wrongRun.map(({q,t})=>`<details open><summary>${mname(q.m)} · ${L[q.k]}</summary><p class="mu">내 답</p>${valTerm(q.k,t)}<p class="mu">정답</p>${valTerm(q.k,q.ans)}</details>`).join(''):'<p>모두 맞혔어요! 🎉</p>'}
+app.innerHTML=`<div class="card"><h2>🏆 학습 완료!</h2><h1 style="font-size:44px">${pc}%</h1><p>${score} / ${n} 정답 · +${score*10} XP</p><h3>이번 오답</h3>${wrongRun.length?wrongRun.map(({q,t})=>`<details open><summary>${qHead(q)}</summary><p class="mu">내 답</p>${ansH(q,t)}<p class="mu">정답</p>${ansH(q,q.ans)}</details>`).join(''):'<p>모두 맞혔어요! 🎉</p>'}
 ${wrongRun.length?'<button class="p" onclick="retryRun()">틀린 문제만 다시 풀기</button>':''}<button class="p" onclick="go(\'home\')">새로운 학습</button></div>`}
-function retryRun(){qs=shuffle(wrongRun.map(w=>makeQ(w.q.m,w.q.k)));begin()}
-const nItems=()=>({ms:S.notes.filter(n=>n.n).map(n=>({m:data.find(x=>x.name===n.n),k:n.k})).filter(x=>x.m)});
-function notes(){const {ms}=nItems(),tot=ms.length;
+function retryRun(){qs=shuffle(wrongRun.map(w=>remake(w.q)));begin()}
+const nItems=()=>({ms:S.notes.filter(n=>n.n).map(n=>({m:data.find(x=>x.name===n.n),k:n.k})).filter(x=>x.m&&(F.includes(x.k)||x.k==='IMG')),mvs:S.notes.filter(n=>n.mv).map(n=>({id:n.mv,v:MV.find(x=>x.id===n.mv.split(':')[0])})).filter(x=>x.v)});
+function notes(){const {ms,mvs}=nItems(),tot=ms.length+mvs.length;
 app.innerHTML=`<div class="card"><h2>📝 오답노트 (${tot})</h2>${tot?
-(ms.length?`<h3>근육 (${ms.length})</h3>`+ms.map(({m,k})=>`<details><summary>${mname(m)} · ${L[k]}</summary>${valTerm(k,m[k])}</details>`).join('')+'<button class="p" onclick="studyNotes()">근육 오답 문제 풀기</button>':'')+
+(ms.length?`<h3>근육 (${ms.length})</h3>`+ms.map(({m,k})=>`<details><summary>${mname(m)} · ${k==='IMG'?'그림 이름':L[k]}</summary>${k==='IMG'?pic(m):valTerm(k,m[k])}</details>`).join('')+'<button class="p" onclick="studyNotes()">근육 오답 문제 풀기</button>':'')+(mvs.length?`<h3>동작 (${mvs.length})</h3>`+mvs.map(({id,v})=>`<details><summary>${esc(mvName(v))}에 관여하는 근육${id.endsWith(':N')?' · 아닌 것':''}</summary>${mvList(v)}</details>`).join('')+'<button class="p" onclick="studyMvNotes()">동작 오답 문제 풀기</button>':'')+
 '<button style="margin-top:14px" onclick="if(confirm(\'오답노트를 모두 비울까요?\')){S.notes=[];save();notes()}">오답노트 비우기</button>':'<p class="mu">아직 틀린 문제가 없어요.</p>'}</div>`}
-function studyNotes(){const it=nItems().ms;if(!it.length)return;qs=shuffle(it).map(x=>makeQ(x.m,x.k));begin()}
+function studyNotes(){const it=nItems().ms;if(!it.length)return;qs=shuffle(it).map(x=>x.k==='IMG'?makeImgQ(x.m):makeQ(x.m,x.k));begin()}
+function studyMvNotes(){const it=nItems().mvs;if(!it.length)return;qs=shuffle(it).map(x=>makeMvQ(x.id)).filter(Boolean);if(qs.length)begin()}
 // ---- character (콩) · 단백질 P · 근육량 %
 const STG=[[1,'멸치콩'],[3,'알통콩'],[5,'탄탄콩'],[8,'근육콩'],[12,'헬스콩'],[17,'챔피언콩']];
 const ITEMS={egg:{n:'삶은 달걀',i:'🥚',p:15,xp:20,v:8,t:'c'},chk:{n:'닭가슴살',i:'🍗',p:40,xp:60,v:20,t:'c'},shk:{n:'단백질 쉐이커',i:'🥤',p:100,xp:180,v:40,t:'c'},
@@ -194,10 +231,10 @@ function bindKeys(){document.addEventListener('keydown',e=>{if(view!=='cards')re
 function hist(){app.innerHTML=`<div class="card"><h2>📊 학습 기록</h2><p>누적 XP ${S.xp} · 최고 연속 정답 ${S.best}</p>${S.hist.length?S.hist.map(h=>`<div class="row"><span>${esc(h.t)}</span><b>${h.s}/${h.n} (${h.pc}%)</b></div>`).join('<hr>'):'<p class="mu">기록이 없습니다.</p>'}</div>
 <div class="card"><h3>💾 내 학습 데이터 옮기기</h3><p class="mu">오답노트와 기록은 <b>이 기기의 이 브라우저에 자동 저장</b>돼요. 다른 기기에서도 쓰려면 아래 코드를 복사해서 그 기기에서 붙여넣어 주세요. (시크릿 창이나 브라우저 데이터 삭제 시에는 사라져요.)</p>
 <button class="p" onclick="bkCopy()">코드 복사하기</button><label for="bkc">다른 기기에서 복사한 코드 붙여넣기</label><textarea id="bkc" rows="3" style="width:100%" placeholder="MM1:..."></textarea><button onclick="bkLoad()">불러오기 (합치기)</button><p id="bkm" class="mu" role="status"></p></div>`}
-function bkCode(){return 'MM1:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,notes:S.notes.filter(n=>n.n),hist:S.hist,xp:S.xp,best:S.best,ch:{p:S.ch.p,vit:S.ch.vit,own:S.ch.own,eq:S.ch.eq}}))))}
+function bkCode(){return 'MM1:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,notes:S.notes.filter(n=>n.n||n.mv),hist:S.hist,xp:S.xp,best:S.best,ch:{p:S.ch.p,vit:S.ch.vit,own:S.ch.own,eq:S.ch.eq}}))))}
 async function bkCopy(){const c=bkCode(),m=document.getElementById('bkm'),t=document.getElementById('bkc');try{await navigator.clipboard.writeText(c);m.textContent='✅ 복사했어요. 다른 기기에서 붙여넣어 불러오세요.'}catch(e){t.value=c;t.select();m.textContent='아래 칸의 코드를 직접 복사해 주세요.'}}
 function bkLoad(){const m=document.getElementById('bkm');try{let c=document.getElementById('bkc').value.trim();if(!c.startsWith('MM1:'))throw 0;const d=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));if(!d||d.v!==1||!Array.isArray(d.notes)||!Array.isArray(d.hist))throw 0;
-const key=n=>n.n+'|'+n.k;const ok=n=>n&&typeof n.n==='string'&&F.includes(n.k)&&data.some(x=>x.name===n.n);let add=0;d.notes.filter(ok).forEach(n=>{if(!S.notes.some(x=>key(x)===key(n))){S.notes.push({n:n.n,k:n.k});add++}});
+const key=n=>n.mv?'mv:'+n.mv:n.n+'|'+n.k;const ok=n=>n&&((typeof n.mv==='string'&&MV.some(v=>v.id===n.mv.split(':')[0]))||(typeof n.n==='string'&&(F.includes(n.k)||n.k==='IMG')&&data.some(x=>x.name===n.n)));let add=0;d.notes.filter(ok).forEach(n=>{if(!S.notes.some(x=>key(x)===key(n))){S.notes.push(n.mv?{mv:n.mv}:{n:n.n,k:n.k});add++}});
 const ts=new Set(S.hist.map(h=>h.t));d.hist.filter(h=>h&&typeof h.t==='string'&&Number.isFinite(+h.s)&&Number.isFinite(+h.n)).forEach(h=>{if(!ts.has(h.t))S.hist.push({t:h.t,s:+h.s,n:+h.n,pc:+h.pc||0})});S.hist=S.hist.slice(0,50);S.xp=Math.max(S.xp,+d.xp||0);S.best=Math.max(S.best,+d.best||0);if(d.ch&&typeof d.ch==='object'){S.ch.p=Math.max(S.ch.p,+d.ch.p||0);S.ch.vit=Math.max(S.ch.vit,Math.min(100,+d.ch.vit||0));(Array.isArray(d.ch.own)?d.ch.own:[]).forEach(i=>{if(ITEMS[i]&&ITEMS[i].t==='a'&&!S.ch.own.includes(i))S.ch.own.push(i)});(Array.isArray(d.ch.eq)?d.ch.eq:[]).forEach(i=>{if(S.ch.own.includes(i)&&!S.ch.eq.includes(i))S.ch.eq.push(i)})}save();chrome();hist();document.getElementById('bkm').textContent=`✅ 불러왔어요. 오답 ${add}개가 추가됐어요.`}catch(e){m.textContent='❌ 코드를 읽을 수 없어요. 처음부터 끝까지 그대로 복사했는지 확인해 주세요.'}}
 // ---- dictionary
 function dict(){const regs=[...new Set(data.map(m=>m.region))];
